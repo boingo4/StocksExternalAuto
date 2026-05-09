@@ -21,6 +21,7 @@ function onOpen(e) {
       .addSeparator()
       .addItem("Debug: Show Active Sync Stats", "debugActiveBuySync_")
       .addItem("Utility: Trim trailing blank rows", "externalAuto_TrimTrailingBlankRows_")
+      .addItem("Utility: Clean ETF Finnhub fields", "cleanupEtfFinnhubFields")
       .addToUi();
 
   } catch (err) {
@@ -141,7 +142,7 @@ function refreshAnalystRatingsFinnhub_ActiveBuy_UnknownOrNotToday() {
 
 function refreshTrend_TwelveData_ActiveBuy_ErrOrNotToday() {
   callIfExistsOrFallback_(
-    "refreshTrend_TwelveData_Impl_ActiveBuy",
+    "refreshTrend_TwelveData_ActiveBuy_ErrOrNotToday_Impl_",
     refreshTrend_TwelveData_ErrOrNotToday,
     "Active-only Trend wrapper missing; ran full instead"
   );

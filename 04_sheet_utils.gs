@@ -381,6 +381,18 @@ function getActiveBuyTickers_() {
   return getRefreshKeepTickerUniverse_().refreshTickers.slice();
 }
 
+function getEtfTickerSet_() {
+  return new Set(getTickersFromNamedSheets_(["etfs"], 2));
+}
+
+function isEtfTicker_(ticker, etfSet) {
+  const t = norm_(ticker);
+  if (!t) return false;
+
+  const set = etfSet || getEtfTickerSet_();
+  return set.has(t);
+}
+
 function syncActiveBuyRowsToExternalAuto() {
   return rebuildExternalAuto_Full_();
 }
@@ -609,4 +621,87 @@ function externalAuto_TrimTrailingBlankRows_() {
   } else {
     ss.toast("No trailing blank rows to trim.", "OK", 4);
   }
+}
+
+function cleanupEtfFinnhubFields() {
+  return cleanupEtfFinnhubFields_();
+}
+
+function cleanupEtfFinnhubFields_() {
+  const ss = SpreadsheetApp.getActive();
+  const out = ensureOutSheet_();
+  const cols = getHeaderColMap_(out);
+
+  const cTicker = cols.get("Ticker");
+  if (!cTicker) throw new Error('External_Auto missing "Ticker" header');
+
+  const lastRow = out.getLastRow();
+  if (lastRow < 2) {
+    ss.toast("No ETF Finnhub fields to clean.", "OK", 4);
+    return;
+  }
+
+  const etfSet = getEtfTickerSet_();
+  if (!etfSet.size) {
+    ss.toast("No ETF tickers found.", "OK", 4);
+    return;
+  }
+
+  const finnhubHeaders = [
+    "Analyst Rating",
+    "Score",
+    "AsOf",
+    "StrongBuy",
+    "Buy",
+    "Hold",
+    "Sell",
+    "StrongSell",
+    "Error",
+    "AvgTarget",
+    "PrevAvgTarget",
+    "AnalystRevisions",
+    "RevisionsAsOf",
+    "RevisionsError",
+    "PrevScore",
+    "ScoreDelta",
+    "EarnMo",
+    "EarnAsOf",
+    "EarnError",
+  ];
+
+  const targetCols = finnhubHeaders
+    .map((header) => ({ header, col: cols.get(header) }))
+    .filter((x) => x.col);
+
+  if (!targetCols.length) {
+    ss.toast("No Finnhub columns found to clean.", "OK", 4);
+    return;
+  }
+
+  const n = lastRow - 1;
+  const tickers = out.getRange(2, cTicker, n, 1).getValues().flat();
+  const rangesToClear = [];
+  let cleared = 0;
+
+  for (const target of targetCols) {
+    const values = out.getRange(2, target.col, n, 1).getValues().flat();
+    const formulas = out.getRange(2, target.col, n, 1).getFormulas().flat();
+
+    for (let i = 0; i < n; i++) {
+      const ticker = norm_(tickers[i]);
+      if (!ticker || !etfSet.has(ticker)) continue;
+      if (formulas[i]) continue;
+      if (isBlank_(values[i])) continue;
+
+      rangesToClear.push(out.getRange(i + 2, target.col).getA1Notation());
+      cleared++;
+    }
+  }
+
+  if (rangesToClear.length) {
+    out.getRangeList(rangesToClear).clearContent();
+    SpreadsheetApp.flush();
+  }
+
+  ss.toast(`Cleaned ${cleared} ETF Finnhub cells.`, "Done", 6);
 }

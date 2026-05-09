@@ -119,6 +119,7 @@ function refreshAnalystRevisions_FinnhubScoreDelta_Impl_(opts) {
     .flat()
     .map((v) => String(v || "").trim());
 
+  const etfSet = getEtfTickerSet_();
   const targets = [];
 
   for (let i = 0; i < tickers.length; i++) {
@@ -129,6 +130,10 @@ function refreshAnalystRevisions_FinnhubScoreDelta_Impl_(opts) {
     }
 
     if (filterSet && !filterSet.has(t)) {
+      continue;
+    }
+
+    if (isEtfTicker_(t, etfSet)) {
       continue;
     }
 

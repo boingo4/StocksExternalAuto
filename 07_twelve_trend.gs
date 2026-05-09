@@ -261,7 +261,7 @@ function refreshTrend_TwelveData_ActiveBuy_Full() {
   });
 }
 
-function refreshTrend_TwelveData_ActiveBuy_ErrOrNotToday() {
+function refreshTrend_TwelveData_ActiveBuy_ErrOrNotToday_Impl_() {
   const tickers = getActiveBuyTickers_();
 
   refreshTrend_TwelveData_Impl_({
@@ -365,7 +365,8 @@ function refreshTrend_TwelveData_Impl_(opts) {
     mode +
     "_" +
     todayKey +
-    (filterSet ? "_scoped" : "");
+    (filterSet ? "_scoped" : "") +
+    "_v2";
 
   let cursor = runState_LoadCursor_(CURSOR_KEY, SIG_KEY, sig);
 
@@ -437,13 +438,15 @@ function refreshTrend_TwelveData_Impl_(opts) {
     };
   });
 
-  const BATCH_SIZE = 3;
+  const BATCH_SIZE = 5;
+  const MAX_BATCHES_PER_RUN = 1;
   const WANT50 = 50;
   const WANT200 = 200;
 
   const now = new Date();
 
   const jobChunks = chunk_(jobs, BATCH_SIZE);
+  let batchesThisRun = 0;
 
   if (!Number.isFinite(cursor) || cursor < 0) {
     cursor = 0;
@@ -515,7 +518,7 @@ function refreshTrend_TwelveData_Impl_(opts) {
         stringContainsMinuteLimit_(msg)
       ) {
         pauseAndResume_(
-          bi + 1,
+          bi,
           "TwelveData minute/credit limit hit — auto-resume scheduled.",
         );
 
@@ -629,7 +632,7 @@ function refreshTrend_TwelveData_Impl_(opts) {
               }
 
               pauseAndResume_(
-                bi + 1,
+                bi,
                 "TwelveData minute/credit limit hit — auto-resume scheduled.",
               );
 
@@ -690,6 +693,17 @@ function refreshTrend_TwelveData_Impl_(opts) {
     }
 
     SpreadsheetApp.flush();
+
+    batchesThisRun++;
+
+    if (bi + 1 < jobChunks.length && batchesThisRun >= MAX_BATCHES_PER_RUN) {
+      pauseAndResume_(
+        bi + 1,
+        `Twelve Trend paused after batch ${bi + 1}/${jobChunks.length}; auto-resume scheduled.`,
+      );
+
+      return;
+    }
   }
 
   runState_ClearCursor_(CURSOR_KEY, SIG_KEY);

@@ -196,6 +196,7 @@ function refreshAnalystRatingsFinnhub_Impl_(opts) {
     .getValues()
     .flat();
 
+  const etfSet = getEtfTickerSet_();
   const targets = [];
 
   for (let i = 0; i < n; i++) {
@@ -207,6 +208,10 @@ function refreshAnalystRatingsFinnhub_Impl_(opts) {
       filterSet &&
       !filterSet.has(t)
     ) {
+      continue;
+    }
+
+    if (isEtfTicker_(t, etfSet)) {
       continue;
     }
 

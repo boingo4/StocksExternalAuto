@@ -804,6 +804,7 @@ function refreshEarningsMomentum_Finnhub_Impl_(opts) {
   const outAsOf = tickers.map((_, i) => [existingAsOf[i] ?? ""]);
   const outErr = tickers.map((_, i) => [existingErr[i] ?? ""]);
 
+  const etfSet = getEtfTickerSet_();
   const cache = CacheService.getScriptCache();
   const TTL = 60 * 60 * 24 * 3;
 
@@ -823,6 +824,8 @@ function refreshEarningsMomentum_Finnhub_Impl_(opts) {
 
     const t = norm_(tickers[i]);
     if (!t) continue;
+
+    if (isEtfTicker_(t, etfSet)) continue;
 
     const asOf = existingAsOf[i];
 
